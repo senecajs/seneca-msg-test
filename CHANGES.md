@@ -23,6 +23,11 @@ part of this version, except where this entry replaces them.
   name, `.use('@seneca/entity')` (B14), and name the delegate argument
   `fixedmsg`, as Seneca 4 does (D6). The tests no longer load
   `seneca-promisify` and no longer carry Seneca 3 error expectations.
+* The missing messages check follows `seneca.list` on Seneca 4: a
+  pattern with a glob or `*` as a value, such as `red:*`, is listed and
+  needs a call that matches it, and missing patterns are named in a
+  fixed order, by property name and value. Seneca 3 left such patterns
+  out and kept the order of adding.
   "Assert on errors" and "Seneca 3 and Seneca 4" explain how to convert
   a spec written for Seneca 3.
 * The coverage threshold of `npm test` (80% of lines) is measured on
