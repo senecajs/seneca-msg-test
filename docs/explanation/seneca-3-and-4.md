@@ -11,6 +11,7 @@ it, and what a spec written for Seneca 3 needs on Seneca 4.
 | Error replies in `act` callbacks | Wrapped: `message` and `msg` are `seneca: Action <pattern> failed: <message>.`, `code` is `act_execute`, the original error is `orig`, `details.message` is the original message. | The action's own error, as replied, with its own `message`, `code` and other properties. The wrapped description is `meta.err` of the reply. |
 | Entity plugin | `seneca-entity`, loaded with `.use('entity')`. | `@seneca/entity` 29 or later, loaded with `.use('@seneca/entity')`. |
 | Node.js | 18 or later. | 24 or later. |
+| Missing messages check | Patterns with a glob or `*` as a value are not listed, so they never need a call. Missing patterns are named in the order the plugin added them. | Patterns with a glob or `*` are listed, so each needs a call that matches it. Missing patterns are named in a fixed order, by property name and value. |
 
 ## Errors
 

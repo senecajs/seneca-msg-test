@@ -81,9 +81,24 @@ test('missing-calls', async (t) => {
       calls: [],
     })(),
     {
+      // Seneca 4 lists patterns with a glob too, in a fixed order.
       message:
         'Test calls not defined for: ' +
-        'cmd:zed,role:plugin0; cmd:qaz,role:plugin0',
+        'cmd:qaz,role:plugin0; cmd:zed,role:plugin0; red:*,role:plugin0',
+    }
+  )
+
+  // a call that matches the glob covers its action
+  await assert.rejects(
+    SenecaMsgTest(si, {
+      test: true,
+      pattern: 'role:plugin0',
+      calls: [{ pattern: 'red:x' }],
+    })(),
+    {
+      message:
+        'Test calls not defined for: ' +
+        'cmd:qaz,role:plugin0; cmd:zed,role:plugin0',
     }
   )
 

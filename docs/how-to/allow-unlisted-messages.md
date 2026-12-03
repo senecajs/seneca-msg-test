@@ -12,7 +12,7 @@ pattern of each call). Patterns that remain have no call, and the run
 fails before any message is sent:
 
 ```
-Test calls not defined for: cmd:zed,role:plugin0; cmd:qaz,role:plugin0
+Test calls not defined for: cmd:qaz,role:plugin0; cmd:zed,role:plugin0; red:*,role:plugin0
 ```
 
 Two details of `seneca.list` matter here:
@@ -21,8 +21,12 @@ Two details of `seneca.list` matter here:
   of the instance, including Seneca's own (`sys:seneca,cmd:close`, the
   entity and store messages, plugin definition and init patterns), so a
   spec without `pattern` always has missing messages.
-* Patterns with a wildcard value, such as `role:plugin0,red:*`, are not
-  listed under `role:plugin0`, so they are never reported as missing.
+* Patterns with a glob or `*` as a value, such as `role:plugin0,red:*`,
+  are listed too, so they need a call. A call that matches the glob,
+  such as `red:x`, covers the pattern. Seneca 3 left these patterns
+  out, so they were never reported as missing.
+* The patterns are listed in a fixed order, by property name and value,
+  not in the order the plugin added them.
 
 ## 1. Cover the messages
 
