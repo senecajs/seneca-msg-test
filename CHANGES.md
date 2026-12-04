@@ -39,6 +39,8 @@ part of this version, except where this entry replaces them.
 * `package-lock.json` is no longer committed. `repository`, `bugs` and
   `homepage` point to `senecajs/seneca-msg-test`, and `publishConfig`
   sets public access.
+* The repository has an `.nvmrc` that selects Node.js 24, the default
+  for Seneca repositories. CI still tests on Node.js 24 and 26.
 
 ## 4.2.0 2026-10-07 (not published)
 
