@@ -5,7 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const node_util_1 = __importDefault(require("node:util"));
-const node_assert_1 = __importDefault(require("node:assert"));
+const strict_1 = __importDefault(require("node:assert/strict"));
 const seneca_1 = __importDefault(require("seneca"));
 const Jsonic = require('jsonic');
 const Inks = require('inks');
@@ -50,7 +50,7 @@ function msg_test(seneca, spec) {
         seneca = null;
     }
     spec = optioner.check(spec);
-    (0, node_assert_1.default)('object' === typeof spec.delegates);
+    (0, strict_1.default)('object' === typeof spec.delegates);
     if (null == seneca) {
         seneca = (0, seneca_1.default)().test();
     }

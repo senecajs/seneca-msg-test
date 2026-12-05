@@ -2,7 +2,7 @@
 'use strict'
 
 import Util from 'node:util'
-import Assert from 'node:assert'
+import Assert from 'node:assert/strict'
 
 import Seneca from 'seneca'
 

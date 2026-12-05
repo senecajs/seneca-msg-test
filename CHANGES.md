@@ -41,6 +41,8 @@ part of this version, except where this entry replaces them.
   sets public access.
 * The repository has an `.nvmrc` that selects Node.js 24, the default
   for Seneca repositories. CI still tests on Node.js 24 and 26.
+* `src/msg-test.ts` loads `node:assert/strict` in place of `node:assert`.
+  Its one check is a truth test, so nothing changes for callers.
 
 ## 4.2.0 2026-10-07 (not published)
 
