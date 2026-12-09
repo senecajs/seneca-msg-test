@@ -122,7 +122,7 @@ and [How the harness works](docs/explanation/how-the-harness-works.md).
 
 * Questions and bug reports: [GitHub issues](https://github.com/senecajs/seneca-msg-test/issues).
 * Seneca documentation: [senecajs.org](https://senecajs.org) and the
-  [Seneca 4 docs](https://github.com/senecajs/seneca/tree/master/docs).
+  [Seneca 4 docs](https://github.com/senecajs/seneca/tree/main/docs).
 * Commercial support: [Voxgig](https://www.voxgig.com).
 
 ## API
