@@ -43,6 +43,14 @@ part of this version, except where this entry replaces them.
   for Seneca repositories. CI still tests on Node.js 24 and 26.
 * `src/msg-test.ts` loads `node:assert/strict` in place of `node:assert`.
   Its one check is a truth test, so nothing changes for callers.
+* Pattern strings in a spec are read with `seneca.util.Jsonic`, the parser
+  of the Seneca instance under test, and the `jsonic` `^1.0.1` dependency
+  is removed. A pattern value keeps its type on Seneca 4, so both have to
+  read `id:1` as a number and `id:"1"` as a string. Two texts read
+  differently: `id:01` is a number, where jsonic 1 read a string, and a
+  value with a space in it needs quotes, as in `name:"x y"`. The message
+  in a report is written as before, but with quotes where a string would
+  be read as something else, as in `{id:"1",role:shop}`.
 
 ## 4.2.0 2026-10-07 (not published)
 

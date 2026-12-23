@@ -451,6 +451,62 @@ test(
   )
 )
 
+test('typed-values', async (t) => {
+  // A value in a spec pattern has the type that Seneca reads for it.
+  var si = seneca_instance({ log: 'silent' }, function (seneca) {
+    return seneca.use(function plugin0() {
+      this.add('role:plugin0,id:1', (msg, reply) => reply({ x: 'number' }))
+        .add('role:plugin0,id:"1"', (msg, reply) => reply({ x: 'string' }))
+        .add('role:plugin0,on:true', (msg, reply) => reply({ x: 'boolean' }))
+    })
+  })
+  t.after(() => close(si))
+
+  await SenecaMsgTest(si, {
+    test: true,
+    pattern: 'role:plugin0',
+    calls: [
+      { pattern: 'id:1', out: { x: 'number' } },
+      { pattern: 'id:"1"', out: { x: 'string' } },
+      { pattern: 'on:true', out: { x: 'boolean' } },
+    ],
+  })()
+
+  // The call for the number does not cover the action for the string.
+  await assert.rejects(
+    SenecaMsgTest(si, {
+      test: true,
+      pattern: 'role:plugin0',
+      calls: [{ pattern: 'id:1' }, { pattern: 'on:true' }],
+    })(),
+    { message: 'Test calls not defined for: id:"1",role:plugin0' }
+  )
+
+  // A report tells the string from the number.
+  await assert.rejects(
+    SenecaMsgTest(si, {
+      test: true,
+      allow: { missing: true },
+      pattern: 'role:plugin0',
+      calls: [
+        {
+          pattern: 'id:"1"',
+          params: { p: { q: [1, 'x y'] } },
+          out: { x: 'number' },
+        },
+      ],
+    })(),
+    /^Error: Output for: \{p:\{q:\[1,"x y"\]\},role:plugin0,id:"1"\} was invalid/
+  )
+
+  // With no pattern for the whole spec, a call has its own.
+  await SenecaMsgTest(si, {
+    test: true,
+    allow: { missing: true },
+    calls: [{ pattern: 'role:plugin0,id:1', out: { x: 'number' } }],
+  })()
+})
+
 test('exports', () => {
   assert.equal(typeof SenecaMsgTest, 'function')
   assert.equal(SenecaMsgTest.MsgTest, SenecaMsgTest)
