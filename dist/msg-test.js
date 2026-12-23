@@ -7,7 +7,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const node_util_1 = __importDefault(require("node:util"));
 const strict_1 = __importDefault(require("node:assert/strict"));
 const seneca_1 = __importDefault(require("seneca"));
-const Jsonic = require('jsonic');
 const Inks = require('inks');
 const Optioner = require('optioner');
 const Joi = Optioner.Joi;
@@ -86,6 +85,9 @@ function msg_test(seneca, spec) {
         await intern.run(seneca, spec, calls);
     }
 }
+// Limits of the text of a message in a report.
+const MAX_DEPTH = 3;
+const MAX_ITEMS = 11;
 const intern = {
     // Wait until the instance has finished loading plugins and pending
     // work. Resolves promptly when the instance is already idle, which is
@@ -149,8 +151,8 @@ const intern = {
                 if (call.print_context) {
                     console.dir(callmap, { depth: 3, colors: true });
                 }
-                var msg = Object.assign({}, params, spec.pattern ? Jsonic(spec.pattern) : {}, Jsonic(call.pattern));
-                var msgstr = Jsonic.stringify(msg);
+                var msg = Object.assign({}, params, intern.parse_pattern(seneca, spec.pattern), intern.parse_pattern(seneca, call.pattern));
+                var msgstr = intern.message_text(seneca, msg);
                 call.msgstr = msgstr;
                 let errname = (null == call.name ? '' : call.name + '~') + msgstr + intern.where(call);
                 var instance = intern.handle_delegate(seneca, call, callmap, spec);
@@ -271,14 +273,38 @@ const intern = {
         }
         return instance;
     },
+    // A message as short text for reports, in the form of a pattern string,
+    // as in {id:i0,role:shop,cmd:get}. A string that would be read as
+    // something else is in quotes, so that "1" is told from 1.
+    message_text: function (seneca, val, depth = 0) {
+        if (Array.isArray(val)) {
+            return MAX_DEPTH <= depth ? '[...]' : '[' + val
+                .slice(0, MAX_ITEMS)
+                .map((item) => intern.message_text(seneca, item, depth + 1))
+                .join(',') + ']';
+        }
+        if (null != val && 'object' === typeof val) {
+            return MAX_DEPTH <= depth ? '{...}' : '{' + Object.keys(val)
+                .filter((key) => !key.includes('$') && 'function' !== typeof val[key])
+                .slice(0, MAX_ITEMS)
+                .map((key) => key + ':' + intern.message_text(seneca, val[key], depth + 1))
+                .join(',') + '}';
+        }
+        return 'string' === typeof val ?
+            seneca.util.pattern({ a: val }).substring(2) : String(val);
+    },
+    // Read as Seneca reads a pattern string, so that values get the types
+    // that they have in the patterns of the actions.
+    parse_pattern: function (seneca, pattern) {
+        return seneca.util.Jsonic(pattern || '') || {};
+    },
     missing_messages: function (seneca, spec, calls) {
         var foundmsgs = seneca
             .list(spec.pattern)
             .map((msg) => seneca.util.pattern(msg));
         const specmsgs = [];
         calls.forEach((call) => {
-            var specmsg_obj = Jsonic(spec.pattern + ',' + call.pattern);
-            specmsgs.push(specmsg_obj);
+            specmsgs.push(Object.assign({}, intern.parse_pattern(seneca, spec.pattern), intern.parse_pattern(seneca, call.pattern)));
         });
         // remove msgs once found
         specmsgs.forEach((msg) => {

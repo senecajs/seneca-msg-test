@@ -46,7 +46,6 @@
   },
   "dependencies": {
     "inks": "^2.0.0",
-    "jsonic": "^1.0.1",
     "optioner": "^5.0.1"
   },
   "devDependencies": {

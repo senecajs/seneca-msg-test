@@ -52,7 +52,7 @@ Object.assign({}, params, Jsonic(spec.pattern), Jsonic(call.pattern))
 so a property given in both wins in the order call pattern, spec
 pattern, params. The patterns are Jsonic strings: `'role:shop,cmd:get'`
 is `{ role: 'shop', cmd: 'get' }`. In failure messages the message is
-shown as `Jsonic.stringify(msg)`, for example `{id:i0,role:shop,cmd:get}`.
+shown in the form of a pattern string, for example `{id:i0,role:shop,cmd:get}`.
 
 The message is sent with `instance.act(msg, callback)`, where
 `instance` is the delegate selected by `delegate`, or the spec's

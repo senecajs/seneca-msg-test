@@ -12,6 +12,8 @@ declare namespace msg_test {
         where: (call: any) => string;
         run: (seneca: any, spec: any, calls: any) => Promise<unknown>;
         handle_delegate: (instance: any, call: any, callmap: any, spec: any) => any;
+        message_text: (seneca: any, val: any, depth?: number) => string;
+        parse_pattern: (seneca: any, pattern?: string) => any;
         missing_messages: (seneca: any, spec: any, calls: any) => void;
     };
 }

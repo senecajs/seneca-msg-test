@@ -70,7 +70,6 @@ function itself.
 | Package | Role |
 | ------- | ---- |
 | `inks` | Resolves `` `name:path` `` references. |
-| `jsonic` | Parses pattern strings and prints messages. |
 | `optioner` | Validates the spec and matches replies and errors; provides `Joi`. |
 | `seneca` (peer, `^4.0.0`) | The instance under test; also created by the harness when none is given. |
 | `@seneca/entity` (optional peer, `^29.0.0`) | The entity plugin whose in-memory store receives `data`. Without it, `data` is not seeded. |
