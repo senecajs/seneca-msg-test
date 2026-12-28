@@ -7,14 +7,14 @@ import Assert from 'node:assert/strict'
 import Seneca from 'seneca'
 
 
+import { Joi, match } from './match'
+
+
+const Hoek = require('@hapi/hoek')
 const Inks = require('inks')
-const Optioner = require('optioner')
-const Joi = Optioner.Joi
 
 
-
-
-const optioner = Optioner({
+const spec_schema = Joi.object({
   init: Joi.function(),
   test: Joi.boolean().default(true),
   log: Joi.boolean().default(false),
@@ -50,7 +50,7 @@ const optioner = Optioner({
       })
     )
   ),
-})
+}).unknown()
 
 
 function msg_test(seneca: any, spec: any) {
@@ -60,7 +60,12 @@ function msg_test(seneca: any, spec: any) {
     seneca = null
   }
 
-  spec = optioner.check(spec)
+  // The calls are changed by a run, so work on a copy.
+  const checked = spec_schema.validate(Hoek.clone(spec) || {})
+  if (checked.error) {
+    throw checked.error
+  }
+  spec = checked.value
 
   Assert('object' === typeof spec.delegates)
 
@@ -125,7 +130,7 @@ const intern = {
   },
 
   // Plain object view of an error, for matching against `call.err`.
-  // Optioner clones its input, which drops the non-enumerable `message`
+  // The match works on a clone, which drops the non-enumerable `message`
   // of an Error, so `message` and `name` are copied explicitly, along
   // with the enumerable properties that the action set on its error,
   // such as `code` and `details` (Seneca 4 passes the action's own
@@ -207,6 +212,16 @@ const intern = {
         var instance = intern.handle_delegate(seneca, call, callmap, spec)
 
         instance.act(msg, function(err: any, out: any, meta: any) {
+          try {
+            check_reply(err, out, meta)
+          } catch (e) {
+            // From `verify`, or from a rule that Joi can not use. Seneca
+            // would only log it, and the run would never end.
+            done(e)
+          }
+        })
+
+        function check_reply(err: any, out: any, meta: any): void {
           // initial call meta data - allows self-refs in validation
           if (call.name) {
             callmap[call.name] = {
@@ -243,16 +258,14 @@ const intern = {
               )
             }
 
-            var result = Optioner(call.err, { must_match_literals: true })(
-              intern.error_view(err)
-            )
-            if (result.error) {
+            let mismatch = match(call.err, intern.error_view(err))
+            if (mismatch) {
               return done(
                 new Error(
                   'Error for: ' +
                   errname +
                   ' was invalid: ' +
-                  result.error.message
+                  mismatch.message
                 )
               )
             }
@@ -276,16 +289,14 @@ const intern = {
                 exclude: (k: any, v: any) => Joi.isSchema(v, { legacy: true }),
               })
 
-              result = Optioner(current_call_out, {
-                must_match_literals: true,
-              })(out)
-              if (result.error) {
+              let mismatch = match(current_call_out, out)
+              if (mismatch) {
                 return done(
                   new Error(
                     'Output for: ' +
                     errname +
                     ' was invalid: ' +
-                    result.error.message
+                    mismatch.message
                   )
                 )
               }
@@ -296,7 +307,7 @@ const intern = {
             call.result = { msg, err, out, meta }
 
             // TODO: handle Joi validation result
-            result = call.verify(call, callmap, spec, instance)
+            let result = call.verify(call, callmap, spec, instance)
             if (null != result && true !== result) {
               return done(
                 new Error(
@@ -322,7 +333,7 @@ const intern = {
           }
 
           setImmediate(next_call.bind(null, call_index + 1, done))
-        })
+        }
       } catch (e) {
         return done(e)
       }

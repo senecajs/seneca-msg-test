@@ -507,6 +507,65 @@ test('typed-values', async (t) => {
   })()
 })
 
+// An error thrown while a reply is checked ends the run. Seneca only logs
+// an error from an action callback, so the run used to wait for ever.
+test('check-throws', { timeout: 5555 }, async (t) => {
+  const si = seneca_instance({ log: 'silent' })
+  t.after(() => close(si))
+  si.add('a:1', (msg, reply) => reply({ x: 1 }))
+
+  const failure = new Error('verify-failed')
+  const run = (call) =>
+    SenecaMsgTest(si, {
+      allow: { missing: true },
+      calls: [{ pattern: 'a:1', ...call }],
+    })()
+
+  await assert.rejects(
+    run({
+      verify: () => {
+        throw failure
+      },
+    }),
+    (err) => err === failure
+  )
+
+  // A rule made by another version of Joi.
+  const other = { [Symbol.for('@hapi/joi/schema')]: { version: '0.0.0' } }
+  await assert.rejects(run({ out: { x: other } }), /different versions of joi/)
+
+  await run({ out: { x: 1 }, verify: () => true })
+})
+
+test('matching', async (t) => {
+  const si = seneca_instance({ log: 'silent' })
+  t.after(() => close(si))
+  const reply = { a: { b: [1, { c: 'x', d: 2 }] }, when: new Date(0), n: null }
+  si.add('a:1', (msg, done) => done(reply))
+  si.add('a:2', (msg, done) => done([1, [2, 3]]))
+
+  const run = (pattern, out) =>
+    SenecaMsgTest(si, { allow: { missing: true }, calls: [{ pattern, out }] })()
+  const fails = (pattern, out, why) =>
+    assert.rejects(run(pattern, out), { message: new RegExp(why) })
+
+  await run('a:1', { a: { b: [1, { c: 'x' }] }, n: null })
+  await run('a:1', { a: { b: [Joi.number(), { c: Joi.string() }] } })
+  await run('a:1', { when: Joi.date() })
+  await run('a:2', [1, [2]])
+
+  await fails('a:1', { a: { b: [1, { c: 'y' }] } }, '"a.b.1.c" must be \\[y\\]')
+  await fails('a:1', { a: { b: [1, {}, 3] } }, '"a.b.2" is required')
+  await fails('a:1', { a: { b: { c: 1 } } }, '"a.b" must be of type object')
+  await fails('a:1', { z: { y: 1 } }, '"z.y" is required')
+  await fails('a:1', { n: Joi.any().forbidden() }, '"n" is not allowed')
+  await fails('a:1', [1], '"0" is required')
+  await fails('a:2', [1, [2, 4]], '"1.1" must be \\[4\\]')
+
+  // The reply that the action gave is not changed.
+  assert.ok(Array.isArray(reply.a.b))
+})
+
 test('exports', () => {
   assert.equal(typeof SenecaMsgTest, 'function')
   assert.equal(SenecaMsgTest.MsgTest, SenecaMsgTest)

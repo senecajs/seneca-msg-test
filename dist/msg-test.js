@@ -7,48 +7,53 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const node_util_1 = __importDefault(require("node:util"));
 const strict_1 = __importDefault(require("node:assert/strict"));
 const seneca_1 = __importDefault(require("seneca"));
+const match_1 = require("./match");
+const Hoek = require('@hapi/hoek');
 const Inks = require('inks');
-const Optioner = require('optioner');
-const Joi = Optioner.Joi;
-const optioner = Optioner({
-    init: Joi.function(),
-    test: Joi.boolean().default(true),
-    log: Joi.boolean().default(false),
-    data: Joi.object().unknown().default({}),
-    context: Joi.object().unknown().default({}),
-    fix: Joi.string().default(''), // DEPRECATED, use pattern instead
-    pattern: Joi.string().default(''),
-    delegates: Joi.object()
-        .pattern(/^/, Joi.array().items(Joi.object().allow(null)))
+const spec_schema = match_1.Joi.object({
+    init: match_1.Joi.function(),
+    test: match_1.Joi.boolean().default(true),
+    log: match_1.Joi.boolean().default(false),
+    data: match_1.Joi.object().unknown().default({}),
+    context: match_1.Joi.object().unknown().default({}),
+    fix: match_1.Joi.string().default(''), // DEPRECATED, use pattern instead
+    pattern: match_1.Joi.string().default(''),
+    delegates: match_1.Joi.object()
+        .pattern(/^/, match_1.Joi.array().items(match_1.Joi.object().allow(null)))
         .default({}),
-    allow: Joi.object({
-        missing: Joi.boolean().default(false),
+    allow: match_1.Joi.object({
+        missing: match_1.Joi.boolean().default(false),
     }).default(),
-    calls: Joi.alternatives().try(Joi.function(), Joi.array().items(Joi.object({
-        name: Joi.string().min(1),
-        print: Joi.boolean().default(false),
-        print_context: Joi.boolean().default(false),
-        pattern: Joi.string().min(3),
-        params: Joi.alternatives()
-            .try(Joi.object().unknown(), Joi.func())
+    calls: match_1.Joi.alternatives().try(match_1.Joi.function(), match_1.Joi.array().items(match_1.Joi.object({
+        name: match_1.Joi.string().min(1),
+        print: match_1.Joi.boolean().default(false),
+        print_context: match_1.Joi.boolean().default(false),
+        pattern: match_1.Joi.string().min(3),
+        params: match_1.Joi.alternatives()
+            .try(match_1.Joi.object().unknown(), match_1.Joi.func())
             .default({}),
-        out: Joi.alternatives()
-            .try(Joi.object().unknown(), Joi.array())
+        out: match_1.Joi.alternatives()
+            .try(match_1.Joi.object().unknown(), match_1.Joi.array())
             .allow(null),
-        err: Joi.object().unknown(),
-        delegate: Joi.alternatives(Joi.string(), Joi.array(), Joi.func()),
-        verify: Joi.func(),
-        run: Joi.boolean(),
-        line: Joi.string(),
+        err: match_1.Joi.object().unknown(),
+        delegate: match_1.Joi.alternatives(match_1.Joi.string(), match_1.Joi.array(), match_1.Joi.func()),
+        verify: match_1.Joi.func(),
+        run: match_1.Joi.boolean(),
+        line: match_1.Joi.string(),
     }))),
-});
+}).unknown();
 function msg_test(seneca, spec) {
     // Seneca instance is optional
     if (seneca && !seneca.seneca) {
         spec = seneca;
         seneca = null;
     }
-    spec = optioner.check(spec);
+    // The calls are changed by a run, so work on a copy.
+    const checked = spec_schema.validate(Hoek.clone(spec) || {});
+    if (checked.error) {
+        throw checked.error;
+    }
+    spec = checked.value;
     (0, strict_1.default)('object' === typeof spec.delegates);
     if (null == seneca) {
         seneca = (0, seneca_1.default)().test();
@@ -96,7 +101,7 @@ const intern = {
         await seneca.ready();
     },
     // Plain object view of an error, for matching against `call.err`.
-    // Optioner clones its input, which drops the non-enumerable `message`
+    // The match works on a clone, which drops the non-enumerable `message`
     // of an Error, so `message` and `name` are copied explicitly, along
     // with the enumerable properties that the action set on its error,
     // such as `code` and `details` (Seneca 4 passes the action's own
@@ -157,6 +162,16 @@ const intern = {
                 let errname = (null == call.name ? '' : call.name + '~') + msgstr + intern.where(call);
                 var instance = intern.handle_delegate(seneca, call, callmap, spec);
                 instance.act(msg, function (err, out, meta) {
+                    try {
+                        check_reply(err, out, meta);
+                    }
+                    catch (e) {
+                        // From `verify`, or from a rule that Joi can not use. Seneca
+                        // would only log it, and the run would never end.
+                        done(e);
+                    }
+                });
+                function check_reply(err, out, meta) {
                     // initial call meta data - allows self-refs in validation
                     if (call.name) {
                         callmap[call.name] = {
@@ -182,12 +197,12 @@ const intern = {
                         if (null == err) {
                             return done(new Error('Error expected for: ' + errname + ', was null'));
                         }
-                        var result = Optioner(call.err, { must_match_literals: true })(intern.error_view(err));
-                        if (result.error) {
+                        let mismatch = (0, match_1.match)(call.err, intern.error_view(err));
+                        if (mismatch) {
                             return done(new Error('Error for: ' +
                                 errname +
                                 ' was invalid: ' +
-                                result.error.message));
+                                mismatch.message));
                         }
                     }
                     if (null === call.out) {
@@ -201,23 +216,21 @@ const intern = {
                         }
                         else {
                             var current_call_out = Inks(call.out, callmap, {
-                                exclude: (k, v) => Joi.isSchema(v, { legacy: true }),
+                                exclude: (k, v) => match_1.Joi.isSchema(v, { legacy: true }),
                             });
-                            result = Optioner(current_call_out, {
-                                must_match_literals: true,
-                            })(out);
-                            if (result.error) {
+                            let mismatch = (0, match_1.match)(current_call_out, out);
+                            if (mismatch) {
                                 return done(new Error('Output for: ' +
                                     errname +
                                     ' was invalid: ' +
-                                    result.error.message));
+                                    mismatch.message));
                             }
                         }
                     }
                     if (null != call.verify) {
                         call.result = { msg, err, out, meta };
                         // TODO: handle Joi validation result
-                        result = call.verify(call, callmap, spec, instance);
+                        let result = call.verify(call, callmap, spec, instance);
                         if (null != result && true !== result) {
                             return done(new Error('Verify of: ' +
                                 errname +
@@ -237,7 +250,7 @@ const intern = {
                         };
                     }
                     setImmediate(next_call.bind(null, call_index + 1, done));
-                });
+                }
             }
             catch (e) {
                 return done(e);
@@ -336,7 +349,7 @@ function LN(t) {
     }
 }
 msg_test.MsgTest = msg_test;
-msg_test.Joi = Joi;
+msg_test.Joi = match_1.Joi;
 msg_test.LN = LN;
 msg_test.intern = intern;
 exports.default = msg_test;

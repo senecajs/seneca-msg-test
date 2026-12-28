@@ -21,5 +21,7 @@ its first dot, and the line), for example
 | `Verify of: <call> failed: <message>` | `verify` returned a value other than `undefined` or `true`; `<message>` is its `message` property or the value itself. |
 | A Joi message such as `"calls[0].pattern" length must be at least 3 characters long` | The spec is invalid. Thrown by `SenecaMsgTest(seneca, spec)` itself, not by the run. See [Validation](spec.md#validation). |
 
-Errors thrown inside `params`, `delegate` or `verify` functions, and
-errors thrown by `act` itself, reject the run as they are.
+Errors thrown inside `params`, `delegate` or `verify` functions, errors
+thrown by `act` itself, and Joi's own error for a rule that it cannot use
+(`Cannot mix different versions of joi schemas`) reject the run as they
+are.

@@ -51,6 +51,15 @@ part of this version, except where this entry replaces them.
   value with a space in it needs quotes, as in `name:"x y"`. The message
   in a report is written as before, but with quotes where a string would
   be read as something else, as in `{id:"1",role:shop}`.
+* The exported `Joi` is `joi` `^18.3.2`. It was `@hapi/joi` 17, which is
+  retired and has a high security advisory. Rules built with
+  `SenecaMsgTest.Joi` need no change. Joi refuses rules built with another
+  version, so a spec that requires `@hapi/joi` itself has to use
+  `SenecaMsgTest.Joi` instead. Matching gives the same results as before.
+* The `optioner` dependency is removed. The part of it that matches
+  replies and errors is now in `src/match.ts`, on `joi` and `@hapi/hoek`.
+* An error thrown in a `verify` function, or by a rule that Joi cannot
+  use, rejects the run. The run used to wait for ever.
 
 ## 4.2.0 2026-10-07 (not published)
 
