@@ -39,7 +39,7 @@ this; close the instance in your test's teardown. `run.run` is
 | Export | Description |
 | ------ | ----------- |
 | `SenecaMsgTest.MsgTest` | The same function, for code that prefers a named property. |
-| `SenecaMsgTest.Joi` | The Joi instance that performs the matching (`@hapi/joi` 17, provided by the `optioner` dependency). Build the rules used inside `out` and `err` with it. |
+| `SenecaMsgTest.Joi` | The Joi instance that performs the matching (`joi` 18). Build the rules used inside `out` and `err` with it: Joi refuses schemas made by another version. |
 | `SenecaMsgTest.LN(call)` | Records the location of the caller. With a call object: sets `call.line` to `file~line` and returns the call. Without an argument: returns `',LN:file~line'`, to append to a pattern string. `file` is the file name up to its first dot (`shop` for `shop.spec.js`); the location is read from the stack trace and recognizes `.js` files. `calls` functions receive it as their argument. |
 | `SenecaMsgTest.intern` | The internal steps, exposed for extension and testing: `ready(seneca)` (awaits `seneca.ready()`), `error_view(err)` (the plain object view used to match `err`), `where(call)` (the ` (file~line)` suffix of failure messages), `run(seneca, spec, calls)` (the call loop), `handle_delegate(instance, call, context, spec)` (selects the instance for a call), `missing_messages(seneca, spec, calls)` (the check, throws on missing patterns). |
 
@@ -69,7 +69,8 @@ function itself.
 
 | Package | Role |
 | ------- | ---- |
+| `@hapi/hoek` | Copies the spec and the replies, so that a run does not change them. |
 | `inks` | Resolves `` `name:path` `` references. |
-| `optioner` | Validates the spec and matches replies and errors; provides `Joi`. |
+| `joi` | Validates the spec and matches replies and errors; exported as `Joi`. |
 | `seneca` (peer, `^4.0.0`) | The instance under test; also created by the harness when none is given. |
 | `@seneca/entity` (optional peer, `^29.0.0`) | The entity plugin whose in-memory store receives `data`. Without it, `data` is not seeded. |

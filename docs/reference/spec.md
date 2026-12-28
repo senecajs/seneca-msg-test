@@ -60,9 +60,8 @@ instance.
 
 ## Matching
 
-`out` and `err` are matched with [Optioner](https://github.com/rjrodger/optioner)
-in literal mode (`must_match_literals`), which turns the expected value
-into a Joi schema:
+The expected value, `out` or `err`, is turned into a
+[Joi](https://joi.dev) schema:
 
 * A literal value becomes `Joi.any().required().valid(value)`: the
   reply's value must be present and equal, type included. `price: '0.5'`
@@ -85,7 +84,7 @@ form. See [Assert on errors](../how-to/assert-on-errors.md).
 
 ## Validation
 
-`SenecaMsgTest` validates the spec with Optioner and throws the Joi
+`SenecaMsgTest` validates the spec with Joi and throws the Joi
 error when it does not match, for example:
 
 | Spec | Error |
